@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unreal To Gaussian Splat UI Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="app-shell" data-screen="setup">
+    <section class="panel setup-screen">
+      <header class="brand-header">
+        <div class="brand-mark">U2C</div>
+        <div>
+          <h1>Unreal To Gaussian Splat <span>v2.3</span></h1>
+          <p>Automated COLMAP Dataset Generator</p>
+        </div>
+      </header>
+
+      <nav class="step-list" aria-label="Plugin sections">
+        <button class="step is-current" data-tab="preflight">
+          <span class="step-index">1</span>
+          <span>
+            <strong>Essentials</strong>
+            <small>Readiness & tips</small>
+          </span>
+        </button>
+        <button class="step" data-tab="setup">
+          <span class="step-index">2</span>
+          <span>
+            <strong>Capture Settings</strong>
+            <small>Rigs, output, quality</small>
+          </span>
+        </button>
+        <button class="step" data-tab="report">
+          <span class="step-index">3</span>
+          <span>
+            <strong>Dataset Report</strong>
+            <small>Existing data and exports</small>
+          </span>
+        </button>
+        <button class="step" data-tab="guide">
+          <span class="step-index">4</span>
+          <span>
+            <strong>Tips</strong>
+            <small>Training advice</small>
+          </span>
+        </button>
+      </nav>
+
+      <section class="tab-panel is-active" data-panel="preflight">
+        <section class="tool-panel target-panel">
+          <div class="panel-title">
+            <i data-lucide="help-circle"></i>
+            <h3>What are you capturing today?</h3>
+          </div>
+          <div class="choice-row" role="group" aria-label="Capture target type">
+            <button class="is-selected" data-target="interior">Interior</button>
+            <button data-target="exterior">Exterior</button>
+            <button data-target="product">Product</button>
+          </div>
+          <ul class="tips-list" id="workflowTips"></ul>
+        </section>
+
+        <div class="section-head">
+          <div>
+            <h2>Scene Check</h2>
+            <p>Scan settings that can confuse 3DGS training before you capture.</p>
+          </div>
+          <button class="secondary-button compact" id="scanScene"><i data-lucide="radar"></i><span>Scan</span></button>
+        </div>
+
+        <div class="preflight-summary" id="preflightSummary">
+          <div class="health-ring" id="healthRing">67%</div>
+          <div>
+            <h3>Two settings need attention</h3>
+            <p>Fix flagged settings before a long production capture.</p>
+          </div>
+        </div>
+
+        <div class="check-list" id="checkList"></div>
+
+        <div class="smart-callout" id="preflightCallout">
+          <i data-lucide="message-square-warning"></i>
+          <p>Warning: chromatic aberration may create inconsistent image evidence for 3DGS training.</p>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="setup">
+        <section class="capture-counts">
+          <div>
+            <span>New Locations</span>
+            <strong id="locationCount">280</strong>
+          </div>
+          <div>
+            <span>New Images</span>
+            <strong id="imageCount">2,800</strong>
+          </div>
+        </section>
+
+        <section class="render-method">
+          <span>Render method</span>
+          <div class="method-toggle" role="group" aria-label="Render method">
+            <button class="is-selected" data-render-method="screenshot">Screenshot</button>
+            <button data-render-method="mrq">MRQ</button>
+          </div>
+          <small><strong>Screenshot:</strong> fastest. <strong>MRQ:</strong> try this if you see visual inconsistencies.</small>
+        </section>
+
+        <section class="tool-panel mrq-settings" id="mrqSettings" aria-hidden="true">
+          <div class="panel-title">
+            <i data-lucide="clapperboard"></i>
+            <h3>MRQ Settings</h3>
+          </div>
+          <div class="form-grid compact-form">
+            <label>
+              <span>AA method</span>
+              <select id="mrqAaMethod">
+                <option selected>Temporal</option>
+                <option>Spatial</option>
+                <option>None</option>
+              </select>
+            </label>
+            <label>
+              <span>Temporal samples</span>
+              <input type="number" min="1" max="64" value="8" id="mrqTemporalSamples">
+            </label>
+            <label>
+              <span>Spatial samples</span>
+              <input type="number" min="1" max="64" value="1" id="mrqSpatialSamples">
+            </label>
+            <label>
+              <span>Screen percentage</span>
+              <input type="number" min="25" max="200" value="100">
+            </label>
+          </div>
+        </section>
+
+        <section class="tool-panel">
+          <div class="panel-title">
+            <i data-lucide="sliders-horizontal"></i>
+            <h3>Capture Settings</h3>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Cams per location</span>
+              <input type="number" min="1" max="32" value="10" id="camsPerLocation">
+            </label>
+            <label>
+              <span>Focal length</span>
+              <input type="number" min="1" max="200" value="12" id="focalLength">
+            </label>
+            <label>
+              <span>Resolution</span>
+              <div class="split-input">
+                <input type="number" min="256" max="8192" value="1920" id="resX" aria-label="Width">
+                <input type="number" min="256" max="8192" value="1080" id="resY" aria-label="Height">
+              </div>
+            </label>
+            <label>
+              <span>Point cloud density</span>
+              <select id="densityPreset">
+                <option>Balanced - 64 x 36 rays, 1M points</option>
+                <option selected>Balanced High Detail - 64 x 36 rays, 5M points</option>
+                <option>Dense - 96 x 54 rays, 1.5M points</option>
+                <option>Exterior Balanced - 96 x 54 rays, 5M points</option>
+                <option>Raw Product Dense - 128 x 128 rays</option>
+              </select>
+            </label>
+            <label>
+              <span>Warmup frames</span>
+              <input type="number" min="0" max="120" value="10">
+            </label>
+            <label>
+              <span>Wait frames</span>
+              <input type="number" min="0" max="120" value="5">
+            </label>
+          </div>
+        </section>
+
+        <section class="tool-panel">
+          <div class="panel-title">
+            <i data-lucide="database"></i>
+            <h3>Dataset Output</h3>
+          </div>
+          <div class="path-row">
+            <input value="E:/Splats/Dolburg-22" id="datasetPath" aria-label="Dataset directory">
+            <button class="icon-button" title="Browse dataset folder"><i data-lucide="folder"></i></button>
+          </div>
+          <label class="mask-row">
+            <span>
+              <strong>Enable Masks</strong>
+              <small>Use actor tag "EnableMasking" on actors you want to isolate. Useful for product captures.</small>
+            </span>
+            <input type="checkbox" id="maskToggle">
+          </label>
+        </section>
+
+        <div class="warning-box">
+          <i data-lucide="triangle-alert"></i>
+          <p><strong>Warning:</strong> keep Unreal viewport active during capture. If you need to use other apps, disable "Use less CPU when in background" in Editor Preferences first.</p>
+        </div>
+
+        <footer class="command-bar">
+          <button class="secondary-button"><i data-lucide="rotate-ccw"></i><span>Redo Full Capture</span></button>
+          <button class="primary-button" id="startCapture"><i data-lucide="play"></i><span>Start Capture</span></button>
+        </footer>
+      </section>
+
+      <section class="tab-panel" data-panel="report">
+        <div class="section-head">
+          <div>
+            <h2>Dataset Report</h2>
+            <p>Inspect existing COLMAP files and run point-cloud utilities.</p>
+          </div>
+          <button class="secondary-button compact" id="refreshReport"><i data-lucide="scan-line"></i><span>Refresh</span></button>
+        </div>
+
+        <section class="tool-panel report-dataset">
+          <div class="panel-title">
+            <i data-lucide="folder-search"></i>
+            <h3>Dataset Directory</h3>
+          </div>
+          <div class="path-row">
+            <input value="E:/Splats/Dolburg-22" id="reportDatasetPath" aria-label="Report dataset directory">
+            <button class="icon-button" title="Browse dataset folder"><i data-lucide="folder"></i></button>
+          </div>
+          <p class="dataset-status good" id="datasetStatus">Valid dataset found in the selected directory.</p>
+        </section>
+
+        <div class="report-grid">
+          <section class="stat-panel">
+            <span>Images</span>
+            <strong id="reportImages">3,358</strong>
+            <small id="reportImagesMeta">No missing files</small>
+          </section>
+          <section class="stat-panel">
+            <span>3D Points</span>
+            <strong id="reportPoints">1.91M</strong>
+            <small id="reportPointsMeta">Avg track length 2.76</small>
+          </section>
+          <section class="stat-panel">
+            <span>Suggested Training</span>
+            <strong id="reportTraining">110k</strong>
+            <small id="reportTrainingMeta">Iterations for this size</small>
+          </section>
+        </div>
+
+        <section class="tool-panel">
+          <div class="panel-title">
+            <i data-lucide="palette"></i>
+            <h3>Color Point Cloud</h3>
+          </div>
+          <p class="compact-copy">Applies RGB colors to the existing sparse point cloud using the captured images.</p>
+          <div class="progress-line"><span></span></div>
+          <button class="secondary-button run-action" data-action="color"><i data-lucide="wand-sparkles"></i><span>Color Point Cloud</span></button>
+        </section>
+
+        <section class="tool-panel">
+          <div class="panel-title">
+            <i data-lucide="download"></i>
+            <h3>Export PLY</h3>
+          </div>
+          <p class="compact-copy">Creates a `.ply` point cloud from the existing dataset.</p>
+          <div class="progress-line"><span></span></div>
+          <button class="secondary-button run-action" data-action="ply"><i data-lucide="file-down"></i><span>Export Point Cloud</span></button>
+        </section>
+
+        <section class="tool-panel">
+          <div class="panel-title">
+            <i data-lucide="shield-check"></i>
+            <h3>Quality Notes</h3>
+          </div>
+          <ul class="quality-list">
+            <li><i data-lucide="check"></i><span>Image folder and `images.txt` match.</span></li>
+            <li><i data-lucide="check"></i><span>No duplicate full camera poses.</span></li>
+            <li><i data-lucide="info"></i><span>Large datasets usually need more than 30k training iterations.</span></li>
+          </ul>
+        </section>
+      </section>
+
+      <section class="tab-panel" data-panel="guide">
+        <div class="section-head">
+          <div>
+            <h2>Tips</h2>
+            <p>Short field notes for cleaner captures and easier training.</p>
+          </div>
+        </div>
+
+        <div class="guide-list">
+          <article class="guide-item">
+            <i data-lucide="plus-circle"></i>
+            <p>You can add more cameras into an existing dataset later, so large scenes do not need to be captured in one pass.</p>
+          </article>
+          <article class="guide-item">
+            <i data-lucide="ban"></i>
+            <p>Use the "NoPointCloud" actor tag for objects that should not contribute sparse 3D points.</p>
+          </article>
+          <article class="guide-item">
+            <i data-lucide="eye-off"></i>
+            <p>Disable post-process settings that create view-dependent artifacts, including chromatic aberration and screen-space effects.</p>
+          </article>
+          <article class="guide-item">
+            <i data-lucide="scissors"></i>
+            <p>Use the "EnableMasking" actor tag with Enable Masks when you want product images isolated from the background.</p>
+          </article>
+        </div>
+
+        <section class="tool-panel troubleshooting">
+          <div class="panel-title">
+            <i data-lucide="wrench"></i>
+            <h3>Troubleshooting</h3>
+          </div>
+          <div class="guide-list">
+            <article class="guide-item">
+              <i data-lucide="monitor-x"></i>
+              <p>If training shows view-dependent lighting artifacts, try disabling Lumen screen traces before capturing a new test dataset.</p>
+            </article>
+            <article class="guide-item">
+              <i data-lucide="timer-reset"></i>
+              <p>If capture pauses when Unreal is not focused, disable "Use less CPU when in background" in Editor Preferences.</p>
+            </article>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <section class="panel confirm-screen">
+      <header class="brand-header">
+        <div class="brand-mark">U2C</div>
+        <div>
+          <h1>Before Capture</h1>
+          <p>One last check before Unreal starts rendering.</p>
+        </div>
+      </header>
+
+      <div class="warning-box large">
+        <i data-lucide="triangle-alert"></i>
+        <p><strong>Warning:</strong> keep the Unreal viewport active during capture. If the editor goes into the background, capture may pause unless "Use less CPU when in background" is disabled.</p>
+      </div>
+
+      <div class="confirm-summary">
+        <div><span>Images</span><strong id="confirmImages">2,800</strong></div>
+        <div><span>Dataset</span><strong>E:/Splats/Dolburg-22</strong></div>
+      </div>
+
+      <footer class="command-bar">
+        <button class="secondary-button" id="backToSetup"><i data-lucide="arrow-left"></i><span>Back</span></button>
+        <button class="primary-button" id="confirmCapture"><i data-lucide="play"></i><span>Start Now</span></button>
+      </footer>
+    </section>
+
+    <section class="panel capture-screen">
+      <header class="capture-header">
+        <div>
+          <span class="capture-kicker">Capture running</span>
+          <h1>Dolburg Apartment</h1>
+        </div>
+        <button class="danger-button" id="pauseCapture"><i data-lucide="pause"></i><span>Pause</span></button>
+      </header>
+
+      <section class="capture-meter">
+        <div class="big-progress">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52"></circle>
+            <circle cx="60" cy="60" r="52" id="progressArc"></circle>
+          </svg>
+          <div>
+            <strong id="progressPercent">0%</strong>
+            <span id="progressLabel">Preparing camera</span>
+          </div>
+        </div>
+        <div class="capture-stats">
+          <div><span>Images</span><strong id="captureImages">0 / 2,800</strong></div>
+          <div><span>Elapsed</span><strong id="captureElapsed">00:00</strong></div>
+          <div><span>ETA</span><strong id="captureEta">--:--</strong></div>
+        </div>
+      </section>
+
+      <section class="tool-panel">
+        <div class="panel-title">
+          <i data-lucide="activity"></i>
+          <h3>Live Status</h3>
+        </div>
+        <ul class="capture-log" id="captureLog">
+          <li>Initializing capture process...</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
